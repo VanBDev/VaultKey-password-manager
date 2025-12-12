@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель — VaultKey</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: #e4e4e7; min-height: 100vh; }
+        .layout { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #18181b 0%, #0a0a0f 100%);
+            border-right: 1px solid #27272a;
+            position: fixed;
+            height: 100vh;
+            padding: 24px 0;
+        }
+        .sidebar-header { padding: 0 24px 24px; border-bottom: 1px solid #27272a; }
+        .sidebar-header h1 { font-size: 18px; color: #f4f4f5; display: flex; align-items: center; gap: 10px; }
+        .sidebar-header p { font-size: 12px; color: #71717a; margin-top: 4px; }
+        .nav-menu { padding: 20px 12px; }
+        .nav-item {
+            padding: 14px 16px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #a1a1aa;
+            border-radius: 12px;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+        .nav-item:hover { background: rgba(99, 102, 241, 0.1); color: #f4f4f5; }
+        .nav-item.active { background: linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%); color: #a5b4fc; }
+        .nav-item .icon { font-size: 18px; }
+        .main { flex: 1; margin-left: 260px; padding: 24px; }
+        .header { margin-bottom: 24px; }
+        .header h2 { font-size: 28px; color: #f4f4f5; font-weight: 700; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 24px; }
+        .stat-card {
+            background: linear-gradient(135deg, #18181b 0%, #1f1f23 100%);
+            border: 1px solid #27272a;
+            padding: 24px;
+            border-radius: 16px;
+        }
+        .stat-card .value {
+            font-size: 36px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+        .stat-card .label { color: #71717a; font-size: 14px; margin-top: 4px; }
+        .stat-card .change { font-size: 12px; color: #10b981; margin-top: 8px; }
+        .card {
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 16px;
+            margin-bottom: 24px;
+        }
+        .card-header { padding: 20px 24px; border-bottom: 1px solid #27272a; }
+        .card-header h3 { font-size: 16px; color: #f4f4f5; font-weight: 600; }
+        .card-body { padding: 24px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #27272a; }
+        th { color: #71717a; font-weight: 500; font-size: 12px; text-transform: uppercase; }
+        tr:hover { background: rgba(99, 102, 241, 0.05); }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-admin { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; }
+        .badge-user { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+        .badge-action { background: rgba(99, 102, 241, 0.15); color: #818cf8; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .search-box { display: flex; gap: 12px; margin-bottom: 20px; }
+        .search-box input, .search-box select {
+            padding: 12px 16px;
+            border: 1px solid #27272a;
+            border-radius: 10px;
+            background: #0a0a0f;
+            color: #e4e4e7;
+            font-size: 14px;
+        }
+        .search-box input { flex: 1; }
+        .search-box input:focus, .search-box select:focus { outline: none; border-color: #6366f1; }
+        .btn { padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+        .btn-primary { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; }
+        .btn-secondary { background: #27272a; color: #e4e4e7; }
+        .btn-danger { background: #dc2626; color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .pagination { display: flex; gap: 6px; justify-content: center; margin-top: 20px; }
+        .pagination button { padding: 8px 14px; border: 1px solid #27272a; background: #18181b; color: #e4e4e7; cursor: pointer; border-radius: 8px; }
+        .pagination button.active { background: #6366f1; border-color: #6366f1; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; }
+        .modal.active { display: flex; justify-content: center; align-items: center; }
+        .modal-content { background: #18181b; border: 1px solid #27272a; border-radius: 16px; padding: 28px; width: 90%; max-width: 550px; max-height: 80vh; overflow-y: auto; }
+        .modal-header { font-size: 18px; color: #f4f4f5; margin-bottom: 20px; font-weight: 600; }
+        .chart-bar { height: 6px; background: #27272a; border-radius: 3px; margin-top: 8px; overflow: hidden; }
+        .chart-bar-fill { height: 100%; background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%); border-radius: 3px; }
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #27272a; }
+        .list-item:last-child { border-bottom: none; }
+        .avatar { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-name { font-weight: 500; color: #f4f4f5; font-size: 14px; }
+        .user-meta { font-size: 12px; color: #71717a; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>🔐 VaultKey</h1>
+                <p>Панель администратора</p>
+            </div>
+            <div class="nav-menu">
+                <div class="nav-item active" onclick="showSection('dashboard')"><span class="icon">📊</span> Дашборд</div>
+                <div class="nav-item" onclick="showSection('users')"><span class="icon">👥</span> Пользователи</div>
+                <div class="nav-item" onclick="showSection('logs')"><span class="icon">📋</span> Логи</div>
+                <div class="nav-item" onclick="window.location.href='/'"><span class="icon">🔑</span> Мои пароли</div>
+                <div class="nav-item" onclick="logout()"><span class="icon">🚪</span> Выйти</div>
+            </div>
+        </div>
+        
+        <div class="main">
+            <div class="section active" id="dashboardSection">
+                <div class="header"><h2>📊 Дашборд</h2></div>
+                <div class="stats-grid" id="statsGrid"></div>
+                <div class="grid-2">
+                    <div class="card"><div class="card-header"><h3>Топ действий</h3></div><div class="card-body" id="topActions"></div></div>
+                    <div class="card"><div class="card-header"><h3>Популярные домены</h3></div><div class="card-body" id="topDomains"></div></div>
+                </div>
+            </div>
+            
+            <div class="section" id="usersSection">
+                <div class="header"><h2>👥 Пользователи</h2></div>
+                <div class="search-box"><input type="text" id="userSearch" placeholder="🔍 Поиск..." onkeyup="searchUsers()"></div>
+                <div class="card"><div class="card-body">
+                    <table><thead><tr><th>Пользователь</th><th>Паролей</th><th>Роль</th><th>Регистрация</th><th></th></tr></thead><tbody id="usersTable"></tbody></table>
+                    <div class="pagination" id="usersPagination"></div>
+                </div></div>
+            </div>
+            
+            <div class="section" id="logsSection">
+                <div class="header"><h2>📋 Системные логи</h2></div>
+                <div class="search-box">
+                    <select id="logAction" onchange="loadLogs()">
+                        <option value="">Все действия</option>
+                        <option value="login">Вход</option>
+                        <option value="logout">Выход</option>
+                        <option value="view_password">Просмотр</option>
+                        <option value="create_password">Создание</option>
+                        <option value="autofill">Автозаполнение</option>
+                    </select>
+                </div>
+                <div class="card"><div class="card-body">
+                    <table><thead><tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Детали</th><th>IP</th></tr></thead><tbody id="logsTable"></tbody></table>
+                    <div class="pagination" id="logsPagination"></div>
+                </div></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="userModal">
+        <div class="modal-content">
+            <div class="modal-header">Информация о пользователе</div>
+            <div id="userModalContent"></div>
+            <div style="margin-top: 20px; text-align: right;"><button class="btn btn-secondary" onclick="closeUserModal()">Закрыть</button></div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('token');
+        let currentUsersPage = 1, currentLogsPage = 1;
+        
+        if (!token) window.location.href = '/login';
+        else init();
+        
+        async function init() {
+            const res = await fetchAuth('/api/me');
+            if (!res.ok) { logout(); return; }
+            const user = await res.json();
+            if (!user.is_admin) { window.location.href = '/'; return; }
+            loadDashboard();
+        }
+        
+        function fetchAuth(url, options = {}) {
+            options.headers = { ...options.headers, 'Authorization': `Bearer ${token}` };
+            return fetch(url, options);
+        }
+        
+        function showSection(section) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(section + 'Section').classList.add('active');
+            event.target.closest('.nav-item').classList.add('active');
+            if (section === 'dashboard') loadDashboard();
+            if (section === 'users') loadUsers();
+            if (section === 'logs') loadLogs();
+        }
+        
+        async function loadDashboard() {
+            const res = await fetchAuth('/api/admin/stats');
+            const s = await res.json();
+            
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="stat-card"><div class="value">${s.total_users}</div><div class="label">Пользователей</div><div class="change">+${s.new_users_week} за неделю</div></div>
+                <div class="stat-card"><div class="value">${s.total_passwords}</div><div class="label">Паролей</div><div class="change">+${s.new_passwords_week} за неделю</div></div>
+                <div class="stat-card"><div class="value">${s.total_logs}</div><div class="label">Записей в логах</div><div class="change">+${s.logs_week} за неделю</div></div>
+            `;
+            
+            const maxA = Math.max(...s.top_actions.map(a => a.count), 1);
+            document.getElementById('topActions').innerHTML = s.top_actions.map(a => `
+                <div class="list-item"><span>${getActionName(a.action)}</span><span style="color:#a1a1aa">${a.count}</span></div>
+                <div class="chart-bar"><div class="chart-bar-fill" style="width: ${a.count/maxA*100}%"></div></div>
+            `).join('') || '<p style="color:#71717a">Нет данных</p>';
+            
+            const maxD = Math.max(...s.top_domains.map(d => d.count), 1);
+            document.getElementById('topDomains').innerHTML = s.top_domains.map(d => `
+                <div class="list-item"><span>${escapeHtml(d.domain)}</span><span style="color:#a1a1aa">${d.count}</span></div>
+                <div class="chart-bar"><div class="chart-bar-fill" style="width: ${d.count/maxD*100}%"></div></div>
+            `).join('') || '<p style="color:#71717a">Нет данных</p>';
+        }
+        
+        async function loadUsers(page = 1) {
+            currentUsersPage = page;
+            const search = document.getElementById('userSearch').value;
+            const res = await fetchAuth(`/api/admin/users?page=${page}&q=${encodeURIComponent(search)}`);
+            const data = await res.json();
+            
+            document.getElementById('usersTable').innerHTML = data.users.map(u => `
+                <tr>
+                    <td><div class="user-info"><div class="avatar">${u.username[0].toUpperCase()}</div><div><div class="user-name">${escapeHtml(u.username)}</div><div class="user-meta">${u.logs_count} действий</div></div></div></td>
+                    <td>${u.passwords_count}</td>
+                    <td><span class="badge ${u.is_admin ? 'badge-admin' : 'badge-user'}">${u.is_admin ? 'Админ' : 'Пользователь'}</span></td>
+                    <td>${new Date(u.created_at).toLocaleDateString()}</td>
+                    <td>
+                        <button class="btn btn-sm btn-secondary" onclick="viewUser(${u.id})">👁️</button>
+                        ${!u.is_admin ? `<button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id})">🗑️</button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+            renderPagination('usersPagination', data.pages, page, loadUsers);
+        }
+        
+        function searchUsers() { clearTimeout(window.st); window.st = setTimeout(() => loadUsers(1), 300); }
+        
+        async function viewUser(id) {
+            const res = await fetchAuth(`/api/admin/users/${id}`);
+            const u = await res.json();
+            document.getElementById('userModalContent').innerHTML = `
+                <p style="margin-bottom:12px"><strong>Имя:</strong> ${escapeHtml(u.username)}</p>
+                <p style="margin-bottom:12px"><strong>Роль:</strong> <span class="badge ${u.is_admin ? 'badge-admin' : 'badge-user'}">${u.is_admin ? 'Админ' : 'Пользователь'}</span></p>
+                <p style="margin-bottom:12px"><strong>Регистрация:</strong> ${new Date(u.created_at).toLocaleString()}</p>
+                <p style="margin-bottom:12px"><strong>Последний вход:</strong> ${u.last_login ? new Date(u.last_login).toLocaleString() : 'Никогда'}</p>
+                <p style="margin-bottom:20px"><strong>Паролей:</strong> ${u.passwords_count}</p>
+                <h4 style="margin-bottom:12px;color:#a1a1aa;font-size:13px">ДОМЕНЫ</h4>
+                ${u.domains.map(d => `<div class="list-item"><span>${escapeHtml(d.domain)}</span><span style="color:#71717a">${d.count}</span></div>`).join('') || '<p style="color:#71717a">Нет</p>'}
+                <h4 style="margin:20px 0 12px;color:#a1a1aa;font-size:13px">ПОСЛЕДНИЕ ДЕЙСТВИЯ</h4>
+                ${u.recent_logs.slice(0,5).map(l => `<div class="list-item"><span>${getActionName(l.action)}</span><span style="color:#71717a;font-size:12px">${new Date(l.created_at).toLocaleString()}</span></div>`).join('') || '<p style="color:#71717a">Нет</p>'}
+            `;
+            document.getElementById('userModal').classList.add('active');
+        }
+        
+        function closeUserModal() { document.getElementById('userModal').classList.remove('active'); }
+        
+        async function deleteUser(id) {
+            if (!confirm('Удалить пользователя и все его данные?')) return;
+            await fetchAuth(`/api/admin/users/${id}`, { method: 'DELETE' });
+            loadUsers(currentUsersPage);
+        }
+        
+        async function loadLogs(page = 1) {
+            currentLogsPage = page;
+            const action = document.getElementById('logAction').value;
+            const res = await fetchAuth(`/api/admin/logs?page=${page}&action=${action}`);
+            const data = await res.json();
+            
+            document.getElementById('logsTable').innerHTML = data.logs.map(l => `
+                <tr>
+                    <td style="color:#71717a;font-size:13px">${new Date(l.created_at).toLocaleString()}</td>
+                    <td>${escapeHtml(l.username)}</td>
+                    <td><span class="badge badge-action">${getActionName(l.action)}</span></td>
+                    <td style="color:#a1a1aa;font-size:13px">${escapeHtml(l.details || '-')}</td>
+                    <td style="color:#71717a;font-size:13px">${l.ip_address || '-'}</td>
+                </tr>
+            `).join('');
+            renderPagination('logsPagination', data.pages, page, loadLogs);
+        }
+        
+        function renderPagination(id, total, current, fn) {
+            if (total <= 1) { document.getElementById(id).innerHTML = ''; return; }
+            let html = '';
+            for (let i = 1; i <= Math.min(total, 10); i++) {
+                html += `<button class="${i === current ? 'active' : ''}" onclick="${fn.name}(${i})">${i}</button>`;
+            }
+            document.getElementById(id).innerHTML = html;
+        }
+        
+        function getActionName(a) {
+            const n = { login: 'Вход', logout: 'Выход', register: 'Регистрация', view_password: 'Просмотр', create_password: 'Создание', update_password: 'Обновление', delete_password: 'Удаление', autofill: 'Автозаполнение', admin_update_user: 'Изменение', admin_delete_user: 'Удаление юзера' };
+            return n[a] || a;
+        }
+        
+        function logout() { localStorage.removeItem('token'); sessionStorage.removeItem('masterPassword'); window.location.href = '/login'; }
+        function escapeHtml(t) { if (!t) return ''; const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+    </script>
+</body>
+</html>

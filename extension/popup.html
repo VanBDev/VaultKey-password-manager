@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 340px; font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: #e4e4e7; }
+    .header { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); padding: 20px; text-align: center; }
+    .header h1 { font-size: 18px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .header p { font-size: 12px; opacity: 0.9; margin-top: 4px; }
+    .content { padding: 16px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 6px; font-size: 13px; color: #a1a1aa; font-weight: 500; }
+    .form-group input { width: 100%; padding: 12px 14px; border: 1px solid #27272a; border-radius: 10px; background: #18181b; color: #e4e4e7; font-size: 14px; transition: all 0.2s; }
+    .form-group input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1); }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .btn-primary { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4); }
+    .btn-secondary { background: #27272a; color: #e4e4e7; margin-top: 8px; }
+    .btn-success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; }
+    .status { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; display: none; }
+    .status.success { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); display: block; }
+    .status.error { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); display: block; }
+    .password-item { padding: 14px; background: #18181b; border: 1px solid #27272a; border-radius: 10px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; }
+    .password-item:hover { border-color: #6366f1; background: #1f1f23; }
+    .password-website { font-weight: 600; font-size: 14px; color: #f4f4f5; }
+    .password-login { font-size: 12px; color: #71717a; margin-top: 4px; }
+    .empty { text-align: center; color: #71717a; padding: 30px 20px; }
+    .empty-icon { font-size: 32px; margin-bottom: 8px; }
+    .nav { display: flex; background: #18181b; border-radius: 10px; padding: 4px; margin-bottom: 16px; }
+    .nav-btn { flex: 1; padding: 10px; border: none; background: none; color: #71717a; cursor: pointer; border-radius: 8px; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+    .nav-btn.active { background: #27272a; color: #f4f4f5; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .login-panel, .main-panel { display: none; }
+    .login-panel.active, .main-panel.active { display: block; }
+    .user-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #18181b; border-radius: 10px; margin-bottom: 16px; }
+    .user-name { font-size: 13px; color: #a1a1aa; }
+    .logout-btn { background: none; border: none; color: #71717a; cursor: pointer; font-size: 12px; }
+    .logout-btn:hover { color: #ef4444; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🔐 VaultKey</h1>
+    <p>Менеджер паролей</p>
+  </div>
+  <div class="content">
+    <div id="status"></div>
+    
+    <div class="login-panel" id="loginPanel">
+      <p style="font-size: 13px; color: #71717a; margin-bottom: 16px; text-align: center;">Войдите в свой аккаунт VaultKey</p>
+      <div class="form-group">
+        <label>Имя пользователя</label>
+        <input type="text" id="username" placeholder="Введите логин">
+      </div>
+      <div class="form-group">
+        <label>Мастер-пароль</label>
+        <input type="password" id="masterPassword" placeholder="Введите пароль">
+      </div>
+      <button class="btn btn-primary" id="loginBtn">Войти в аккаунт</button>
+    </div>
+    
+    <div class="main-panel" id="mainPanel">
+      <div class="user-bar">
+        <span class="user-name" id="currentUser"></span>
+        <button class="logout-btn" id="logoutBtn">Выйти</button>
+      </div>
+      
+      <div class="nav">
+        <button class="nav-btn active" data-tab="passwords">🔑 Мои пароли</button>
+        <button class="nav-btn" data-tab="save">➕ Добавить</button>
+      </div>
+      
+      <div class="tab active" id="passwordsTab">
+        <div id="passwordsList"></div>
+        <button class="btn btn-primary" id="autofillBtn">⚡ Заполнить форму</button>
+      </div>
+      
+      <div class="tab" id="saveTab">
+        <div class="form-group">
+          <label>Название сайта</label>
+          <input type="text" id="saveWebsite" placeholder="example.com">
+        </div>
+        <div class="form-group">
+          <label>Логин или email</label>
+          <input type="text" id="saveLogin" placeholder="user@email.com">
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" id="savePassword" placeholder="Введите пароль">
+        </div>
+        <button class="btn btn-success" id="saveBtn">💾 Сохранить</button>
+      </div>
+    </div>
+  </div>
+  <script src="config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — VaultKey</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #0a0a0f;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .bg-gradient {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse at top, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                        radial-gradient(ellipse at bottom right, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        .container {
+            position: relative;
+            background: rgba(24, 24, 27, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid #27272a;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 420px;
+            padding: 48px 40px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+        }
+        .header { text-align: center; margin-bottom: 40px; }
+        .logo { font-size: 56px; margin-bottom: 16px; filter: drop-shadow(0 0 20px rgba(99, 102, 241, 0.5)); }
+        .header h1 { font-size: 28px; color: #f4f4f5; font-weight: 700; margin-bottom: 8px; }
+        .header p { color: #71717a; font-size: 15px; }
+        .tabs { display: flex; background: #18181b; border-radius: 12px; padding: 4px; margin-bottom: 32px; }
+        .tab {
+            flex: 1;
+            padding: 14px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 14px;
+            font-weight: 600;
+            color: #71717a;
+            border-radius: 10px;
+            transition: all 0.2s;
+        }
+        .tab.active { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; }
+        .form-group { margin-bottom: 24px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #a1a1aa; font-size: 14px; }
+        .form-group input {
+            width: 100%;
+            padding: 16px 18px;
+            border: 1px solid #27272a;
+            border-radius: 12px;
+            background: #0a0a0f;
+            color: #f4f4f5;
+            font-size: 15px;
+            transition: all 0.2s;
+        }
+        .form-group input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
+        .form-group input::placeholder { color: #52525b; }
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .message {
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            font-size: 14px;
+            display: none;
+        }
+        .message.error { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); display: block; }
+        .message.success { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); display: block; }
+        .form-container { display: none; }
+        .form-container.active { display: block; }
+        .requirements { font-size: 12px; color: #71717a; margin-top: 10px; line-height: 1.8; }
+        .requirements li { margin-left: 16px; }
+        
+        /* Адаптивный дизайн для мобильных устройств */
+        @media (max-width: 480px) {
+            body { padding: 12px; align-items: flex-start; padding-top: 40px; }
+            .container { padding: 32px 24px; border-radius: 20px; }
+            .logo { font-size: 44px; }
+            .header h1 { font-size: 24px; }
+            .header p { font-size: 14px; }
+            .header { margin-bottom: 28px; }
+            .tabs { margin-bottom: 24px; }
+            .tab { padding: 12px; font-size: 13px; }
+            .form-group { margin-bottom: 20px; }
+            .form-group input { padding: 14px 16px; font-size: 14px; }
+            .btn { padding: 14px; font-size: 14px; }
+            .requirements { font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🔐</div>
+            <h1>VaultKey</h1>
+            <p>Безопасный менеджер паролей</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('login')">Вход</button>
+            <button class="tab" onclick="showTab('register')">Регистрация</button>
+        </div>
+        
+        <div id="message" class="message"></div>
+        
+        <div class="form-container active" id="loginForm">
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Имя пользователя</label>
+                    <input type="text" id="loginUsername" required placeholder="username">
+                </div>
+                <div class="form-group">
+                    <label>Пароль</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn btn-primary" id="loginBtn">Войти</button>
+            </form>
+        </div>
+        
+        <div class="form-container" id="registerForm">
+            <form onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label>Имя пользователя</label>
+                    <input type="text" id="regUsername" required minlength="3" placeholder="username">
+                </div>
+                <div class="form-group">
+                    <label>Пароль</label>
+                    <input type="password" id="regPassword" required minlength="8" placeholder="••••••••">
+                    <ul class="requirements">
+                        <li>Минимум 8 символов</li>
+                        <li>Заглавная и строчная буква</li>
+                        <li>Минимум одна цифра</li>
+                    </ul>
+                </div>
+                <div class="form-group">
+                    <label>Подтвердите пароль</label>
+                    <input type="password" id="regPasswordConfirm" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn btn-primary" id="regBtn">Создать аккаунт</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        checkAuth();
+        
+        async function checkAuth() {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+            try {
+                const res = await fetch('/api/me', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) {
+                    const user = await res.json();
+                    window.location.href = user.is_admin ? '/admin' : '/';
+                } else { 
+                    localStorage.removeItem('token'); 
+                    sessionStorage.removeItem('masterPassword'); 
+                }
+            } catch (e) {}
+        }
+        
+        function showTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.form-container').forEach(f => f.classList.remove('active'));
+            document.querySelector(`.tab:nth-child(${tab === 'login' ? 1 : 2})`).classList.add('active');
+            document.getElementById(tab + 'Form').classList.add('active');
+            document.getElementById('message').className = 'message';
+        }
+        
+        function showMessage(text, type) {
+            const el = document.getElementById('message');
+            el.textContent = text;
+            el.className = 'message ' + type;
+        }
+        
+        async function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
+            btn.textContent = 'Вход...';
+            
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('loginUsername').value,
+                        password: document.getElementById('loginPassword').value
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    sessionStorage.setItem('masterPassword', document.getElementById('loginPassword').value);
+                    localStorage.setItem('token', data.token);
+                    // Админ сразу попадает на панель администрирования
+                    window.location.href = data.user.is_admin ? '/admin' : '/';
+                } else {
+                    showMessage(data.error || 'Ошибка входа', 'error');
+                }
+            } catch (err) {
+                showMessage('Ошибка соединения', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Войти';
+            }
+        }
+        
+        async function handleRegister(e) {
+            e.preventDefault();
+            const password = document.getElementById('regPassword').value;
+            if (password !== document.getElementById('regPasswordConfirm').value) {
+                showMessage('Пароли не совпадают', 'error');
+                return;
+            }
+            
+            const btn = document.getElementById('regBtn');
+            btn.disabled = true;
+            btn.textContent = 'Создание...';
+            
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('regUsername').value,
+                        password: password
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showMessage('Аккаунт создан! Войдите в систему.', 'success');
+                    showTab('login');
+                    document.getElementById('loginUsername').value = document.getElementById('regUsername').value;
+                } else {
+                    showMessage(data.error || 'Ошибка регистрации', 'error');
+                }
+            } catch (err) {
+                showMessage('Ошибка соединения', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Создать аккаунт';
+            }
+        }
+    </script>
+</body>
+</html>

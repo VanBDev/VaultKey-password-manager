@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VaultKey — Менеджер паролей</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: #e4e4e7; min-height: 100vh; }
+        .bg-gradient {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse at top left, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
+                        radial-gradient(ellipse at bottom right, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        .container { max-width: 900px; margin: 0 auto; padding: 24px; position: relative; }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 28px;
+            background: rgba(24, 24, 27, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid #27272a;
+            border-radius: 20px;
+            margin-bottom: 24px;
+        }
+        .header h1 { font-size: 22px; display: flex; align-items: center; gap: 12px; color: #f4f4f5; }
+        .header-actions { display: flex; gap: 12px; align-items: center; }
+        .user-info { font-size: 14px; color: #a1a1aa; padding: 8px 16px; background: #18181b; border-radius: 10px; }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4); }
+        .btn-secondary { background: #27272a; color: #e4e4e7; }
+        .btn-secondary:hover { background: #3f3f46; }
+        .btn-danger { background: #dc2626; color: white; }
+        .btn-admin { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.3); display: none; }
+        .btn-sm { padding: 8px 14px; font-size: 13px; }
+        .card {
+            background: rgba(24, 24, 27, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid #27272a;
+            border-radius: 20px;
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 20px 28px;
+            border-bottom: 1px solid #27272a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-header h2 { font-size: 18px; color: #f4f4f5; font-weight: 600; }
+        .card-body { padding: 24px 28px; }
+        .search-box { display: flex; gap: 12px; margin-bottom: 20px; }
+        .search-box input {
+            flex: 1;
+            padding: 14px 18px;
+            border: 1px solid #27272a;
+            border-radius: 12px;
+            background: #0a0a0f;
+            color: #e4e4e7;
+            font-size: 14px;
+        }
+        .search-box input:focus { outline: none; border-color: #6366f1; }
+        .password-list { display: flex; flex-direction: column; gap: 12px; }
+        .password-item {
+            padding: 18px 20px;
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .password-item:hover { border-color: #6366f1; background: #1f1f23; transform: translateX(4px); }
+        .password-info h3 { font-size: 15px; color: #f4f4f5; margin-bottom: 4px; font-weight: 500; }
+        .password-info p { font-size: 13px; color: #71717a; }
+        .password-actions { display: flex; gap: 8px; }
+        .empty-state { text-align: center; padding: 60px 20px; }
+        .empty-state .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+        .empty-state h3 { color: #71717a; font-size: 16px; margin-bottom: 8px; }
+        .empty-state p { color: #52525b; font-size: 14px; }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+        }
+        .modal.active { display: flex; justify-content: center; align-items: center; }
+        .modal-content {
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 20px;
+            padding: 32px;
+            width: 90%;
+            max-width: 480px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header { font-size: 20px; font-weight: 600; color: #f4f4f5; margin-bottom: 24px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #a1a1aa; font-size: 14px; }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #27272a;
+            border-radius: 10px;
+            background: #0a0a0f;
+            color: #e4e4e7;
+            font-size: 14px;
+        }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #6366f1; }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .password-field { display: flex; gap: 8px; }
+        .password-field input { flex: 1; }
+        .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 28px; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            background: #18181b;
+            color: #71717a;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .tab-btn.active { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .log-item { padding: 14px 0; border-bottom: 1px solid #27272a; display: flex; justify-content: space-between; }
+        .log-item:last-child { border-bottom: none; }
+        .log-action { font-weight: 500; color: #e4e4e7; }
+        .log-time { color: #71717a; font-size: 12px; }
+        .icon-btn { background: #27272a; border: none; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+        .icon-btn:hover { background: #3f3f46; }
+        
+        /* Адаптивный дизайн для мобильных устройств */
+        @media (max-width: 768px) {
+            .container { padding: 12px; }
+            .header { 
+                flex-direction: column; 
+                gap: 16px; 
+                padding: 16px; 
+                text-align: center;
+            }
+            .header h1 { font-size: 20px; }
+            .header-actions { 
+                flex-wrap: wrap; 
+                justify-content: center; 
+                width: 100%;
+            }
+            .user-info { font-size: 12px; padding: 6px 12px; }
+            .btn { padding: 8px 16px; font-size: 13px; }
+            .btn-admin { padding: 8px 12px; }
+            .tabs { 
+                display: flex; 
+                overflow-x: auto; 
+                gap: 8px;
+                padding-bottom: 8px;
+            }
+            .tab-btn { 
+                padding: 8px 16px; 
+                font-size: 13px; 
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+            .card { border-radius: 16px; }
+            .card-header { 
+                padding: 16px; 
+                flex-direction: column; 
+                gap: 12px;
+                align-items: stretch;
+            }
+            .card-header h2 { font-size: 16px; text-align: center; }
+            .card-header .btn { width: 100%; }
+            .card-body { padding: 16px; }
+            .search-box { flex-direction: column; }
+            .search-box input { padding: 12px 14px; }
+            .password-item { 
+                flex-direction: column; 
+                align-items: flex-start; 
+                gap: 12px;
+                padding: 14px;
+            }
+            .password-info { width: 100%; }
+            .password-info h3 { font-size: 14px; word-break: break-all; }
+            .password-actions { 
+                width: 100%; 
+                justify-content: flex-end;
+            }
+            .modal-content { 
+                width: 95%; 
+                padding: 20px; 
+                max-height: 85vh;
+                margin: 20px;
+            }
+            .modal-header { font-size: 18px; }
+            .form-group input, .form-group textarea { padding: 12px; }
+            .password-field { flex-wrap: wrap; }
+            .password-field input { min-width: 0; }
+            .modal-actions { flex-direction: column; }
+            .modal-actions .btn { width: 100%; }
+            .log-item { 
+                flex-direction: column; 
+                gap: 8px; 
+                align-items: flex-start;
+            }
+            .empty-state { padding: 40px 16px; }
+            .empty-state .icon { font-size: 36px; }
+        }
+        
+        @media (max-width: 480px) {
+            .header h1 { font-size: 18px; }
+            .header-actions { gap: 8px; }
+            .btn { padding: 8px 12px; font-size: 12px; }
+            .btn-sm { padding: 6px 10px; font-size: 11px; }
+            .tab-btn { padding: 6px 12px; font-size: 12px; }
+            .card-header h2 { font-size: 15px; }
+            .password-info h3 { font-size: 13px; }
+            .password-info p { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 VaultKey</h1>
+            <div class="header-actions">
+                <span class="user-info" id="userInfo"></span>
+                <button class="btn btn-admin" id="adminBtn" onclick="window.location.href='/admin'">⚙️ Админ</button>
+                <button class="btn btn-secondary" onclick="logout()">Выйти</button>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('passwords')">🔑 Пароли</button>
+            <button class="tab-btn" onclick="showTab('security')">🛡️ Безопасность</button>
+            <button class="tab-btn" onclick="showTab('logs')">📋 История</button>
+        </div>
+        
+        <div class="tab-content active" id="passwordsTab">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Мои пароли</h2>
+                    <button class="btn btn-primary" onclick="openAddModal()">+ Добавить</button>
+                </div>
+                <div class="card-body">
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="🔍 Поиск по сайту или логину..." oninput="searchPasswords()">
+                    </div>
+                    <div class="password-list" id="passwordList"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="securityTab">
+            <div class="card">
+                <div class="card-header">
+                    <h2>🛡️ Анализ безопасности</h2>
+                    <button class="btn btn-primary" onclick="analyzePasswords()">🔄 Обновить</button>
+                </div>
+                <div class="card-body">
+                    <div id="securityStats" style="margin-bottom: 24px;">
+                        <p style="color: #71717a;">Нажмите "Обновить" для анализа паролей</p>
+                    </div>
+                    <div id="weakPasswordsList"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="logsTab">
+            <div class="card">
+                <div class="card-header"><h2>История действий</h2></div>
+                <div class="card-body" id="logsList"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="passwordModal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalTitle">Добавить пароль</div>
+            <form id="passwordForm" onsubmit="savePassword(event)">
+                <input type="hidden" id="passwordId">
+                <div class="form-group">
+                    <label>Сайт / URL</label>
+                    <input type="text" id="website" required placeholder="example.com">
+                </div>
+                <div class="form-group">
+                    <label>Логин</label>
+                    <input type="text" id="login" required placeholder="user@email.com">
+                </div>
+                <div class="form-group">
+                    <label>Пароль</label>
+                    <div class="password-field">
+                        <input type="password" id="password" required>
+                        <button type="button" class="icon-btn" onclick="togglePwd('password')">👁️</button>
+                        <button type="button" class="icon-btn" onclick="generatePwd()">🎲</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Заметки</label>
+                    <textarea id="notes" placeholder="Дополнительная информация..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="modal" id="viewModal">
+        <div class="modal-content">
+            <div class="modal-header">Детали пароля</div>
+            <div id="viewContent"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeViewModal()">Закрыть</button>
+                <button class="btn btn-primary" onclick="editFromView()">Редактировать</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let passwords = [];
+        let currentId = null;
+        let token = localStorage.getItem('token');
+        let masterPassword = sessionStorage.getItem('masterPassword');
+        
+        if (!token || !masterPassword) window.location.href = '/login';
+        else init();
+        
+        async function init() {
+            try {
+                const res = await fetchAuth('/api/me');
+                if (!res.ok) throw new Error();
+                const user = await res.json();
+                document.getElementById('userInfo').textContent = user.username;
+                if (user.is_admin) document.getElementById('adminBtn').style.display = 'inline-block';
+                loadPasswords();
+            } catch (e) { logout(); }
+        }
+        
+        function fetchAuth(url, options = {}) {
+            options.headers = { ...options.headers, 'Authorization': `Bearer ${token}`, 'X-Master-Password': masterPassword };
+            return fetch(url, options);
+        }
+        
+        function showTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+            if (tab === 'logs') loadLogs();
+            if (tab === 'security') analyzePasswords();
+        }
+        
+        async function loadPasswords() {
+            const res = await fetchAuth('/api/passwords');
+            passwords = await res.json();
+            renderPasswords(passwords);
+        }
+        
+        function renderPasswords(data) {
+            const list = document.getElementById('passwordList');
+            if (!data.length) {
+                list.innerHTML = '<div class="empty-state"><div class="icon">🔐</div><h3>Нет сохраненных паролей</h3><p>Нажмите "Добавить" чтобы сохранить первый пароль</p></div>';
+                return;
+            }
+            list.innerHTML = data.map(p => `
+                <div class="password-item" onclick="viewPassword(${p.id})">
+                    <div class="password-info"><h3>${escapeHtml(p.website)}</h3><p>${escapeHtml(p.login)}</p></div>
+                    <div class="password-actions">
+                        <button class="btn btn-sm btn-secondary" onclick="event.stopPropagation(); editPassword(${p.id})">✏️</button>
+                        <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deletePassword(${p.id})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function searchPasswords() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            renderPasswords(passwords.filter(p => p.website.toLowerCase().includes(q) || p.login.toLowerCase().includes(q)));
+        }
+        
+        async function viewPassword(id) {
+            const res = await fetchAuth(`/api/passwords/${id}`);
+            const p = await res.json();
+            currentId = id;
+            document.getElementById('viewContent').innerHTML = `
+                <div class="form-group"><label>Сайт</label><div style="color:#f4f4f5">${escapeHtml(p.website)}</div></div>
+                <div class="form-group"><label>Логин</label>
+                    <div class="password-field">
+                        <input type="text" value="${escapeHtml(p.login)}" readonly id="viewLogin">
+                        <button class="icon-btn" onclick="copyText('${escapeHtml(p.login)}')">📋</button>
+                    </div>
+                </div>
+                <div class="form-group"><label>Пароль</label>
+                    <div class="password-field">
+                        <input type="password" value="${escapeHtml(p.password || '')}" readonly id="viewPwd">
+                        <button class="icon-btn" onclick="togglePwd('viewPwd')">👁️</button>
+                        <button class="icon-btn" onclick="copyText('${escapeHtml(p.password || '')}')">📋</button>
+                    </div>
+                </div>
+                ${p.notes ? `<div class="form-group"><label>Заметки</label><div style="color:#a1a1aa">${escapeHtml(p.notes)}</div></div>` : ''}
+            `;
+            document.getElementById('viewModal').classList.add('active');
+        }
+        
+        function closeViewModal() { document.getElementById('viewModal').classList.remove('active'); }
+        function editFromView() { closeViewModal(); editPassword(currentId); }
+        
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = 'Добавить пароль';
+            document.getElementById('passwordForm').reset();
+            document.getElementById('passwordId').value = '';
+            document.getElementById('passwordModal').classList.add('active');
+        }
+        
+        async function editPassword(id) {
+            const res = await fetchAuth(`/api/passwords/${id}`);
+            const p = await res.json();
+            document.getElementById('modalTitle').textContent = 'Редактировать';
+            document.getElementById('passwordId').value = p.id;
+            document.getElementById('website').value = p.website;
+            document.getElementById('login').value = p.login;
+            document.getElementById('password').value = p.password || '';
+            document.getElementById('notes').value = p.notes || '';
+            document.getElementById('passwordModal').classList.add('active');
+        }
+        
+        async function savePassword(e) {
+            e.preventDefault();
+            const id = document.getElementById('passwordId').value;
+            const data = {
+                website: document.getElementById('website').value,
+                login: document.getElementById('login').value,
+                password: document.getElementById('password').value,
+                notes: document.getElementById('notes').value
+            };
+            const res = await fetchAuth(id ? `/api/passwords/${id}` : '/api/passwords', {
+                method: id ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (res.ok) { closeModal(); loadPasswords(); }
+        }
+        
+        async function deletePassword(id) {
+            if (!confirm('Удалить этот пароль?')) return;
+            await fetchAuth(`/api/passwords/${id}`, { method: 'DELETE' });
+            loadPasswords();
+        }
+        
+        function closeModal() { document.getElementById('passwordModal').classList.remove('active'); }
+        function togglePwd(id) { const f = document.getElementById(id); f.type = f.type === 'password' ? 'text' : 'password'; }
+        function generatePwd() {
+            const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
+            let pwd = '';
+            for (let i = 0; i < 16; i++) pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+            document.getElementById('password').value = pwd;
+            document.getElementById('password').type = 'text';
+        }
+        function copyText(t) { navigator.clipboard.writeText(t); }
+        
+        async function loadLogs() {
+            const res = await fetchAuth('/api/logs');
+            const data = await res.json();
+            const names = { login: 'Вход', logout: 'Выход', view_password: 'Просмотр', create_password: 'Создание', update_password: 'Обновление', delete_password: 'Удаление', autofill: 'Автозаполнение', analyze_passwords: 'Анализ' };
+            document.getElementById('logsList').innerHTML = data.logs.map(l => `
+                <div class="log-item">
+                    <div><span class="log-action">${names[l.action] || l.action}</span>${l.details ? `<br><small style="color:#71717a">${escapeHtml(l.details)}</small>` : ''}</div>
+                    <span class="log-time">${new Date(l.created_at).toLocaleString()}</span>
+                </div>
+            `).join('') || '<p style="color:#71717a">Нет записей</p>';
+        }
+        
+        async function analyzePasswords() {
+            document.getElementById('securityStats').innerHTML = '<p style="color:#71717a">Анализ паролей...</p>';
+            try {
+                const res = await fetchAuth('/api/passwords/analyze');
+                const data = await res.json();
+                
+                const strengthColors = { weak: '#ef4444', medium: '#f59e0b', good: '#22c55e', strong: '#10b981' };
+                
+                document.getElementById('securityStats').innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 24px;">
+                        <div style="background: #18181b; padding: 20px; border-radius: 12px; text-align: center;">
+                            <div style="font-size: 32px; font-weight: bold; color: #f4f4f5;">${data.stats.total}</div>
+                            <div style="color: #71717a; font-size: 13px;">Всего паролей</div>
+                        </div>
+                        <div style="background: #18181b; padding: 20px; border-radius: 12px; text-align: center;">
+                            <div style="font-size: 32px; font-weight: bold; color: ${data.stats.security_score >= 70 ? '#22c55e' : data.stats.security_score >= 40 ? '#f59e0b' : '#ef4444'};">${data.stats.security_score}%</div>
+                            <div style="color: #71717a; font-size: 13px;">Уровень безопасности</div>
+                        </div>
+                        <div style="background: #18181b; padding: 20px; border-radius: 12px; text-align: center;">
+                            <div style="font-size: 32px; font-weight: bold; color: #ef4444;">${data.stats.weak_count}</div>
+                            <div style="color: #71717a; font-size: 13px;">Слабых паролей</div>
+                        </div>
+                        <div style="background: #18181b; padding: 20px; border-radius: 12px; text-align: center;">
+                            <div style="font-size: 32px; font-weight: bold; color: #22c55e;">${data.stats.strong_count}</div>
+                            <div style="color: #71717a; font-size: 13px;">Надёжных паролей</div>
+                        </div>
+                    </div>
+                    <div style="background: #18181b; padding: 16px; border-radius: 12px; margin-bottom: 16px;">
+                        <div style="display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px;">
+                            <div style="flex: ${data.stats.weak_count}; background: #ef4444;"></div>
+                            <div style="flex: ${data.stats.medium_count}; background: #f59e0b;"></div>
+                            <div style="flex: ${data.stats.good_count}; background: #22c55e;"></div>
+                            <div style="flex: ${data.stats.strong_count}; background: #10b981;"></div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: #71717a;">
+                            <span>🔴 Слабые: ${data.stats.weak_count}</span>
+                            <span>🟡 Средние: ${data.stats.medium_count}</span>
+                            <span>🟢 Хорошие: ${data.stats.good_count}</span>
+                            <span>💚 Надёжные: ${data.stats.strong_count}</span>
+                        </div>
+                    </div>
+                `;
+                
+                // Показываем слабые пароли с рекомендациями
+                if (data.weak.length > 0 || data.medium.length > 0) {
+                    const problemPasswords = [...data.weak, ...data.medium];
+                    document.getElementById('weakPasswordsList').innerHTML = `
+                        <h3 style="color: #f4f4f5; margin-bottom: 16px;">⚠️ Пароли, требующие внимания (${problemPasswords.length})</h3>
+                        ${problemPasswords.map(p => `
+                            <div style="background: #18181b; padding: 16px; border-radius: 12px; margin-bottom: 12px; border-left: 4px solid ${strengthColors[p.analysis.strength]};">
+                                <div style="display: flex; justify-content: space-between; align-items: start;">
+                                    <div>
+                                        <div style="font-weight: 500; color: #f4f4f5;">${escapeHtml(p.website)}</div>
+                                        <div style="color: #71717a; font-size: 13px;">${escapeHtml(p.login)}</div>
+                                        <div style="margin-top: 8px;">
+                                            <span style="background: ${strengthColors[p.analysis.strength]}22; color: ${strengthColors[p.analysis.strength]}; padding: 4px 8px; border-radius: 6px; font-size: 12px;">${p.analysis.strength_text}</span>
+                                        </div>
+                                        ${p.analysis.issues ? `<div style="margin-top: 8px; font-size: 12px; color: #ef4444;">${p.analysis.issues.join(', ')}</div>` : ''}
+                                    </div>
+                                    <button class="btn btn-sm btn-primary" onclick="suggestNewPassword(${p.id}, '${escapeHtml(p.website)}')">🔄 Заменить</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    `;
+                } else {
+                    document.getElementById('weakPasswordsList').innerHTML = '<p style="color: #22c55e; text-align: center; padding: 20px;">✅ Все ваши пароли надёжны!</p>';
+                }
+            } catch (e) {
+                document.getElementById('securityStats').innerHTML = '<p style="color: #ef4444;">Ошибка анализа паролей</p>';
+            }
+        }
+        
+        async function suggestNewPassword(id, website) {
+            const res = await fetchAuth('/api/passwords/generate?length=16');
+            const data = await res.json();
+            
+            if (confirm(`Сгенерирован новый пароль для ${website}:\n\n${data.password}\n\nНадёжность: ${data.analysis.strength_text}\n\nЗаменить старый пароль на новый?`)) {
+                const updateRes = await fetchAuth(`/api/passwords/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: data.password })
+                });
+                if (updateRes.ok) {
+                    alert('Пароль успешно обновлён!');
+                    analyzePasswords();
+                    loadPasswords();
+                }
+            }
+        }
+        
+        function logout() { localStorage.removeItem('token'); sessionStorage.removeItem('masterPassword'); window.location.href = '/login'; }
+        function escapeHtml(t) { if (!t) return ''; const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+    </script>
+</body>
+</html>
